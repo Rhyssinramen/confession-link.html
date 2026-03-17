@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confession Link - Anonymous Confessions</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            flex: 1;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .confession-form {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .confessions {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .confession {
+            padding: 25px;
+            border-left: 5px solid #667eea;
+            margin-bottom: 25px;
+            background: #f8f9ff;
+            border-radius: 12px;
+            position: relative;
+        }
+
+        .confession:last-child {
+            margin-bottom: 0;
+        }
+
+        .confession-time {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .confession-text {
+            line-height: 1.6;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #888;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .confession-form,
+            .confessions {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Confession Link</h1>
+            <p>Share your secrets anonymously. No names, no tracking, just truth.</p>
+        </div>
+
+        <div class="confession-form">
+            <form id="confessionForm">
+                <div class="form-group">
+                    <label for="confession">Your Confession:</label>
+                    <textarea 
+                        id="confession" 
+                        name="confession" 
+                        placeholder="What's weighing on your heart? Be honest, be real..."
+                        maxlength="1000"
+                        required
+                    ></textarea>
+                </div>
+                <button type="submit" class="submit-btn">Post Confession</button>
+            </form>
+        </div>
+
+        <div class="confessions" id="confessions">
+            <div class="empty-state">
+                No confessions yet. Be the first to share!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ConfessionApp {
+            constructor() {
+                this.confessions = JSON.parse(localStorage.getItem('confessions')) || [];
+                this.init();
+            }
+
+            init() {
+                this.renderConfessions();
+                this.bindEvents();
+            }
+
+            bindEvents() {
+                document.getElementById('confessionForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleSubmit();
+                });
+            }
+
+            handleSubmit() {
+                const confessionText = document.getElementById('confession').value.trim();
+                
+                if (confessionText) {
+                    const confession = {
+                        id: Date.now(),
+                        text: confessionText,
+                        timestamp: new Date().toLocaleString()
+                    };
+
+                    this.confessions.unshift(confession);
+                    this.confessions = this.confessions.slice(0, 50); // Keep only last 50
+                    this.saveConfessions();
+                    this.renderConfessions();
+                    document.getElementById('confession').value = '';
+                }
+            }
+
+            renderConfessions() {
+                const container = document.getElementById('confessions');
+                
+                if (this.confessions.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No confessions yet. Be the first to share!</div>';
+                    return;
+                }
+
+                container.innerHTML = this.confessions.map(confession => `
+                    <div class="confession">
+                        <div class="confession-time">${confession.timestamp}</div>
+                        <div class="confession-text">${this.escapeHtml(confession.text)}</div>
+                    </div>
+                `).join('');
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            saveConfessions() {
+                localStorage.setItem('confessions', JSON.stringify(this.confessions));
+            }
+        }
+
+        // Initialize the app
+        new ConfessionApp();
+    </script>
+</body>
+</html>
